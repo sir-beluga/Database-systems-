@@ -1,0 +1,126 @@
+create database NBMS;
+use  NBMS;
+-- users table with columns: user_id, username, user_password, role
+
+create table users(
+user_id int auto_increment primary key,
+username varchar(50) not null unique,
+user_password varchar(20) not null,
+roles enum("Student","Teacher")
+);
+
+-- notices table with columns: notice_id, title, content, created_by, created_at
+
+create table notices(
+notice_id int auto_increment primary key,
+title varchar(500) not null,
+content varchar(200) not null,
+created_by varchar(100) not null,
+created_at date default (current_date)
+);
+
+delimiter $$
+create procedure registeruser(
+    in p_username varchar(50),
+    in p_password varchar(20),
+    in p_role varchar(10)
+)
+begin
+    if p_role in ('student', 'teacher') then
+        insert into users (username, user_password, roles)
+        values (p_username, p_password, p_role);
+    else
+        signal sqlstate '45000' set message_text = 'invalid role. must be student or teacher.';
+    end if;
+end $$
+delimiter ;
+
+call registeruser("sir__beluga","password","student");
+call registeruser("nikesh69","#Nikesh123","student");
+call registeruser("Unish69","#pakhe123","student");
+
+
+select * from users;
+
+delimiter $$
+create procedure userlogin(
+    in p_username varchar(50),
+    in p_password varchar(20)
+)
+begin
+    select user_id, username, roles
+    from users
+    where username = p_username and user_password = p_password;
+end $$
+delimiter ;
+
+call userlogin("Unish69","#pakhe123");
+
+
+delimiter $$
+create procedure checkpermission(
+    in p_user_id int
+)
+begin
+    select case
+        when roles = 'teacher' then 1
+        else 0
+    end as has_permission
+    from users
+    where user_id = p_user_id;
+end $$
+delimiter ;
+
+call checkpermission(1);
+
+delimiter $$
+create procedure createnotice(
+    in p_title varchar(500),
+    in p_content varchar(200),
+    in p_created_by varchar(100)
+)
+begin
+    insert into notices (title, content, created_by)
+    values (p_title, p_content, p_created_by);
+end $$
+delimiter ;
+
+call createnotice("Due to bad weather school is closed today.",
+"Since it is raining from past 5 days today the school will stay closed. Stay safe","Giriraj Rawat");
+
+select * from notices;
+
+
+delimiter $$
+create procedure viewnotices()
+begin
+    select notice_id, title, content, created_by, created_at
+    from notices
+    order by created_at desc, notice_id desc;
+end $$
+delimiter ;
+
+call viewnotices();
+
+delimiter $$
+create procedure updatenotice(
+    in p_notice_id int,
+    in p_title varchar(500),
+    in p_content varchar(200)
+)
+begin
+    update notices
+    set title = p_title, content = p_content
+    where notice_id = p_notice_id;
+end $$
+delimiter ;
+
+delimiter $$
+create procedure deletenotice(
+    in p_notice_id int
+)
+begin
+    delete from notices
+    where notice_id = p_notice_id;
+end $$
+delimiter ;
